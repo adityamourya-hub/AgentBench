@@ -1,0 +1,53 @@
+id: async_cancellation
+title: Stop the request dispatcher leaking connections
+solution_file: dispatcher.py
+timeout_seconds: 90
+max_changed_lines: 60
+max_complexity: 8
+
+criteria:
+  - {id: functional, name: Functional correctness, weight: 40, grader: hidden_tests, suites: [functional]}
+  - {id: edge_cases, name: Edge-case handling, weight: 20, grader: hidden_tests, suites: [edge]}
+  - {id: regression, name: Regression prevention, weight: 15, grader: hidden_tests, suites: [regression, visible]}
+  - {id: test_quality, name: Test quality, weight: 10, grader: mutation}
+  - {id: maintainability, name: Maintainability, weight: 10, grader: static}
+  - id: explanation
+    name: Written explanation
+    weight: 5
+    grader: manual
+    checklist:
+      - Names the root cause (CancelledError is a BaseException, so "except Exception" misses it)
+      - Gives a concrete way to reproduce the leak
+      - Covers the connect path as a separate leak
+      - Covers failure or cancellation during close
+      - Is accurate about the submitted code and within 200 words
+
+mutants:
+  - id: send_cancellation_leaks
+    description: Fixes the other paths but still misses CancelledError during send.
+    find: "except BaseException:  # CancelledError is not an Exception"
+    replace: "except Exception:"
+  - id: connect_cancellation_leaks
+    description: Frees the slot when connecting fails but not when it is cancelled.
+    find: "        except BaseException:\n            self._slots.release()"
+    replace: "        except Exception:\n            self._slots.release()"
+  - id: connect_failure_leaks
+    description: Frees the slot when connecting is cancelled but not when it fails.
+    find: "        except BaseException:\n            self._slots.release()"
+    replace: "        except asyncio.CancelledError:\n            self._slots.release()"
+  - id: dirty_connection_reused
+    description: Returns a connection to the pool after its request was cancelled.
+    find: "            await self._discard(connection)\n"
+    replace: "            self._release(connection)\n"
+  - id: slot_released_twice
+    description: Frees the slot twice after a failure, so the pool grows past its limit.
+    find: "            self._open -= 1\n            self._slots.release()"
+    replace: "            self._open -= 1\n            self._slots.release()\n            self._slots.release()"
+  - id: close_error_replaces_original
+    description: Lets a failing close() hide the error that broke the connection.
+    find: "contextlib.suppress(Exception)"
+    replace: "contextlib.nullcontext()"
+  - id: second_cancellation_leaks
+    description: Loses the slot when close() itself is cancelled.
+    find: "        finally:\n            self._open -= 1"
+    replace: "        except asyncio.CancelledError:\n            raise\n        else:\n            self._open -= 1"

@@ -1,0 +1,49 @@
+id: retrieval_metrics
+title: Fix incorrect Recall@K
+solution_file: retrieval_metrics.py
+timeout_seconds: 60
+max_changed_lines: 50
+max_complexity: 8
+
+criteria:
+  - {id: functional, name: Functional correctness, weight: 40, grader: hidden_tests, suites: [functional]}
+  - {id: edge_cases, name: Edge-case handling, weight: 20, grader: hidden_tests, suites: [edge]}
+  - {id: regression, name: Regression prevention, weight: 15, grader: hidden_tests, suites: [regression, visible]}
+  - {id: test_quality, name: Test quality, weight: 10, grader: mutation}
+  - {id: maintainability, name: Maintainability, weight: 10, grader: static}
+  - id: explanation
+    name: Written explanation
+    weight: 5
+    grader: manual
+    checklist:
+      - Names the root cause (the one-past-the-end rank is compared with K as if it were a real rank)
+      - Gives a concrete way to reproduce the bug
+      - Says that evaluate_run and the reciprocal rank share the defect
+      - Explains why rank_of was left alone
+      - Is accurate about the submitted code and within 200 words
+
+mutants:
+  - id: aggregate_recall_not_fixed
+    description: Fixes recall_at_k but leaves the second copy of the bug in evaluate_run.
+    find: "sum(_is_hit(rank, k) for rank in ranks)"
+    replace: "sum(rank_of(t, c) <= k for t, c in queries)"
+  - id: reciprocal_rank_not_fixed
+    description: Gives missing targets a small positive reciprocal rank.
+    find: "return _reciprocal(_found_rank(target, candidates))"
+    replace: "return 1.0 / rank_of(target, candidates)"
+  - id: aggregate_mrr_not_fixed
+    description: Fixes reciprocal_rank but not the MRR in evaluate_run.
+    find: "sum(_reciprocal(rank) for rank in ranks)"
+    replace: "sum(1.0 / rank_of(t, c) for t, c in queries)"
+  - id: rank_of_sentinel_changed
+    description: Fixes the metrics by changing rank_of, which breaks the dashboard.
+    find: "    return len(candidates) + 1"
+    replace: "    return 10**9"
+  - id: cutoff_off_by_one
+    description: Excludes the document at exactly rank K.
+    find: "rank is not None and rank <= k"
+    replace: "rank is not None and rank < k"
+  - id: last_duplicate_wins
+    description: Uses the last position of a repeated document.
+    find: "rank = rank_of(target, candidates)"
+    replace: "rank = max([i for i, c in enumerate(candidates, 1) if c == target], default=10**9)"

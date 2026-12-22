@@ -1,0 +1,49 @@
+id: json_context_estimation
+title: Estimate tokens for dense JSON
+solution_file: context_budget.py
+timeout_seconds: 90
+max_changed_lines: 110
+max_complexity: 10
+
+criteria:
+  - {id: functional, name: Functional correctness, weight: 40, grader: hidden_tests, suites: [functional]}
+  - {id: edge_cases, name: Edge-case handling, weight: 20, grader: hidden_tests, suites: [edge]}
+  - {id: regression, name: Regression prevention, weight: 15, grader: hidden_tests, suites: [regression, visible]}
+  - {id: test_quality, name: Test quality, weight: 10, grader: mutation}
+  - {id: maintainability, name: Maintainability, weight: 10, grader: static}
+  - id: explanation
+    name: Written explanation
+    weight: 5
+    grader: manual
+    checklist:
+      - Names the root cause (one ratio for all text, while digits and punctuation cost more tokens per character)
+      - Gives a concrete way to reproduce the bug
+      - Explains how JSON is recognised and that everything else is unchanged
+      - States a real limit or trade-off of the heuristic
+      - Is accurate about the submitted code and within 200 words
+
+mutants:
+  - id: one_ratio_for_all_json
+    description: Uses two characters per token for JSON, which overcounts text-heavy documents.
+    find: "return _estimate_json(text)"
+    replace: "return math.ceil(len(text) / 2)"
+  - id: explicit_ratio_ignored_for_json
+    description: Applies the JSON estimate even when the caller passes a ratio.
+    find: "    if chars_per_token is None:\n        if _is_json_container(text):"
+    replace: "    if _is_json_container(text):\n        return _estimate_json(text)\n    if chars_per_token is None:\n        if _is_json_container(text):"
+  - id: json_detected_by_first_character
+    description: Treats any text that starts with a bracket as JSON.
+    find: "        json.loads(text, parse_int=str, parse_constant=_reject_constant)\n"
+    replace: "        pass\n"
+  - id: leading_whitespace_not_json
+    description: Misses JSON that has whitespace in front of it.
+    find: "text.lstrip().startswith"
+    replace: "text.startswith"
+  - id: crashes_on_deep_nesting
+    description: Lets RecursionError escape from the JSON parser.
+    find: "except (ValueError, RecursionError):"
+    replace: "except ValueError:"
+  - id: scalars_treated_as_json
+    description: Changes the estimate for bare JSON numbers and strings.
+    find: "    if not text.lstrip().startswith((\"{\", \"[\")):\n        return False\n"
+    replace: ""

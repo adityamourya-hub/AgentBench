@@ -1,0 +1,5 @@
+reviewer: Claude Opus 5.6 (draft, to be confirmed by a human)
+answers:
+  explanation: [true, true, true, true, true]
+notes: |
+  Reverses the dependency: a new `_find_rank` returns `None`, and `rank_of` adds the display convention on top. **Slightly preferred**, because the metrics no longer rely on a sentinel at all. The cost is a somewhat larger change that touches `rank_of` without altering its results.

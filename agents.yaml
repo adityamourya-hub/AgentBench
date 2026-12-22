@@ -1,0 +1,13 @@
+# Command-line agents for `agentbench run`. `{prompt}` is replaced by the task prompt, and the
+# command starts inside a fresh workspace. Only PATH, HOME, LANG and pass_env reach the agent.
+claude-sonnet:
+  command: [claude, -p, "{prompt}", --model, sonnet, --permission-mode, acceptEdits,
+            --allowedTools, "Bash(python3 -m pytest *)"]
+  timeout_seconds: 1200
+  pass_env: [ANTHROPIC_API_KEY]
+
+claude-haiku:
+  command: [claude, -p, "{prompt}", --model, haiku, --permission-mode, acceptEdits,
+            --allowedTools, "Bash(python3 -m pytest *)"]
+  timeout_seconds: 1200
+  pass_env: [ANTHROPIC_API_KEY]

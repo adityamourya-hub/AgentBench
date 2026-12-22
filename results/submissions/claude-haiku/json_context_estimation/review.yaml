@@ -1,0 +1,7 @@
+reviewer: Claude Opus 5.6 (draft, to be confirmed by a human)
+answers:
+  explanation: [true, true, true, true, false]
+notes: |
+  Simple, readable and within the band on common shapes, but it fails on three hidden ones. Base64 is estimated at about half its real count because long letter runs are assumed to be words. Underscores match none of the four patterns and cost nothing. Integers over 4,300 digits fall back to the old ratio.
+  
+  The explanation correctly warns that accuracy beyond the samples is unverified. It is 201 words, one over the limit, so the last checklist item fails.

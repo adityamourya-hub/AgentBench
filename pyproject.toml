@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentbench"
+version = "0.1.0"
+description = "A small, reproducible benchmark for coding agents on real engineering bugs"
+readme = "README.md"
+requires-python = ">=3.11"
+# Exact pins: pytest, hypothesis and ruff all affect scores.
+dependencies = [
+  "hypothesis==6.177.3",
+  "pydantic==2.13.5",
+  "pytest==9.1.1",
+  "pyyaml==6.0.3",
+  "ruff==0.16.9",
+]
+
+[project.scripts]
+agentbench = "evaluator.cli:main"
+
+[tool.setuptools]
+packages = ["evaluator"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+# Submissions are kept exactly as the agents wrote them.
+extend-exclude = ["results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "C901"]
